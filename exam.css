@@ -9,6 +9,7 @@ label:hover{background:#f0f3f8}label.ok{background:#e3f6e8;border-color:#2e9e4f}
 .exp,.hint{padding:10px 12px;background:#eef3ff;border-radius:6px}.hint{background:#fff6df;margin-top:10px}
 button{background:#3b6fe0;color:#fff;border:0;padding:9px 16px;border-radius:6px;font-size:15px;cursor:pointer}
 button.alt{background:#5a6475}button:disabled{opacity:.4;cursor:default}.bar{display:flex;gap:8px;flex-wrap:wrap;margin:12px 0}
+main:focus{outline:0}
 #grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(44px,1fr));gap:6px}
 #grid button{background:#fff;color:#1d2330;border:1px solid #cfd4dd;padding:7px 0}
 #grid button.ans{background:#dbe6ff}#grid button.flag{border:2px solid #e08a00}#grid button.cur{outline:3px solid #1d2330}

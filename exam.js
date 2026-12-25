@@ -1,13 +1,15 @@
 // Shared by all papers. Each paper's page defines KEY (storage key), MIN (minutes) and Q (questions) first.
-document.body.insertAdjacentHTML("afterbegin",`<header><div><b>${document.title}</b><br><small id="status"></small></div><div id="timer"></div></header><main id="main"></main>`);
+document.body.insertAdjacentHTML("afterbegin",`<header><div><b>${document.title}</b><br><small id="status"></small></div><div id="timer"></div></header><main id="main" tabindex="-1"></main>`);
 const PER=Math.round(MIN*60/Q.length),L="ABCDE",$=id=>document.getElementById(id);
 const shuffle=a=>{for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
 // Like the real exam: 10 of the 70 questions don't count. One per domain and a second one in the two largest,
 // so that the 60 scored questions keep the official domain weights.
 function pickUnscored(){const by={};Q.forEach((q,i)=>(by[q.d]??=[]).push(i));
   return Object.values(by).sort((a,b)=>b.length-a.length).flatMap((a,k)=>shuffle(a).slice(0,k<2?2:1))}
-let S=null;try{S=JSON.parse(localStorage.getItem(KEY))}catch{}
-if(S){S.hint??={};S.seen??={};S.t??={};S.un??=S.done?[]:pickUnscored()}  // attempts saved by older versions
+let S=null;
+function load(){S=null;try{S=JSON.parse(localStorage.getItem(KEY))}catch{}
+  if(S){S.hint??={};S.seen??={};S.t??={};S.un??=S.done?[]:pickUnscored()}}  // attempts saved by older versions
+load();
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch{}};
 const mmss=s=>`${Math.floor(s/60)}:${String(Math.floor(s%60)).padStart(2,"0")}`;
 const item=i=>Q[S.order[i]],picked=i=>S.ans[i]||[];
@@ -48,7 +50,13 @@ function question(){const i=S.cur,q=item(i),p=picked(i),t=q.n===1?"radio":"check
   ${open?"":`<div class="bar">${S.hint[i]?"":`<button class="alt" onclick="mark('hint',${i})">Show hint</button>`}${p.length===q.n?`<button onclick="mark('seen',${i})">Show answer</button>`:""}</div>`}
   <div class="bar"><button ${i?"":"disabled"} onclick="go(${i-1})">Previous</button><button ${i<Q.length-1?"":"disabled"} onclick="go(${i+1})">Next</button>
   ${S.done?`<button class="alt" onclick="go(-1)">Results</button>`:`<button class="alt" onclick="S.flag[${i}]=!S.flag[${i}];go(${i})">${S.flag[i]?"Remove flag":"Flag for review"}</button>`}</div>`}
-function show(){
+// Drawing replaces the buttons and options, so the keyboard focus is put back on the one that had it.
+function show(){const main=$("main"),el=document.activeElement,had=main.contains(el),options=()=>[...main.querySelectorAll("input")];
+  const at=options().indexOf(el),text=el.textContent;draw();
+  if(!had)return;
+  (at<0?[...main.querySelectorAll("button")].find(b=>b.textContent===text&&!b.disabled):options()[at])?.focus({preventScroll:true});
+  if(!main.contains(document.activeElement))main.focus({preventScroll:true})}
+function draw(){
   if(!S){$("status").textContent="";$("timer").textContent="";$("main").innerHTML=`<div class="card"><h2>Before you start</h2><ul>
     <li>${Q.length} scenario questions, ${MIN} minutes, closed book.</li><li>Each question says if you must select one or two answers. Two-answer questions need both to count.</li>
     <li>10 of the questions are not scored, as in the real exam. You see which ones only after you submit.</li>
@@ -62,4 +70,7 @@ function show(){
 function tick(){if(!S||S.done)return;clock();save();if(S.cur>=0)$("pace").innerHTML=pace(S.cur);const s=Math.max(0,Math.round((S.end-Date.now())/1000));
   $("timer").textContent=`${Math.floor(s/3600)}:${String(Math.floor(s%3600/60)).padStart(2,"0")}:${String(s%60).padStart(2,"0")}`;
   $("timer").className=s<600?"low":"";if(!s)submit(false)}
+// The same paper open in a second tab: both show one attempt. Without this, each would overwrite the other's answers.
+addEventListener("storage",e=>{if(e.key!==KEY&&e.key!==null)return;
+  const seen=()=>JSON.stringify(S&&{...S,t:0}),before=seen();load();last=Date.now();if(seen()!==before)show()});
 show();tick();setInterval(tick,1000);
