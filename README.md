@@ -40,3 +40,7 @@ All papers share `exam.css` (look) and `exam.js` (timer, scoring, review).
 ## Disclaimer
 
 Unofficial: not affiliated with or endorsed by Anthropic, and without questions from the real exam. The answers follow the official documentation as of December 2026, so details may change. The estimated score is only a guide.
+
+## License
+
+[MIT](LICENSE)
