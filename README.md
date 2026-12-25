@@ -16,6 +16,7 @@ Three free, full-length practice exams for the **Claude Certified Developer – 
 - Questions and options in a new random order for each attempt
 - Topic, hint and answer with a short explanation for each question
 - Time per question, for information only
+- 60 scored and 10 unscored questions, as in the real exam; the unscored ones are chosen at random and shown only after you submit
 - Flags for review, estimated score and a result per domain
 - Progress saved in your browser only: no account, no tracking
 
@@ -39,7 +40,7 @@ All papers share `exam.css` (look) and `exam.js` (timer, scoring, review).
 
 ## Disclaimer
 
-Unofficial: not affiliated with or endorsed by Anthropic, and without questions from the real exam. The answers follow the official documentation as of December 2026, so details may change. The estimated score is only a guide.
+Unofficial: not affiliated with or endorsed by Anthropic, and without questions from the real exam. The answers follow the official documentation as of December 2026, so details may change. The real score calculation is not published, so the estimated score is only a guide.
 
 ## License
 

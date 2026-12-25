@@ -2,11 +2,16 @@
 document.body.insertAdjacentHTML("afterbegin",`<header><div><b>${document.title}</b><br><small id="status"></small></div><div id="timer"></div></header><main id="main"></main>`);
 const PER=Math.round(MIN*60/Q.length),L="ABCDE",$=id=>document.getElementById(id);
 const shuffle=a=>{for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
+// Like the real exam: 10 of the 70 questions don't count. One per domain and a second one in the two largest,
+// so that the 60 scored questions keep the official domain weights.
+function pickUnscored(){const by={};Q.forEach((q,i)=>(by[q.d]??=[]).push(i));
+  return Object.values(by).sort((a,b)=>b.length-a.length).flatMap((a,k)=>shuffle(a).slice(0,k<2?2:1))}
 let S=null;try{S=JSON.parse(localStorage.getItem(KEY))}catch{}
-if(S){S.hint??={};S.seen??={};S.t??={}}  // attempts saved by older versions
+if(S){S.hint??={};S.seen??={};S.t??={};S.un??=S.done?[]:pickUnscored()}  // attempts saved by older versions
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch{}};
 const mmss=s=>`${Math.floor(s/60)}:${String(Math.floor(s%60)).padStart(2,"0")}`;
 const item=i=>Q[S.order[i]],picked=i=>S.ans[i]||[];
+const scored=i=>!S.un.includes(S.order[i]);
 const full=i=>picked(i).length===item(i).n,used=i=>S.t[i]||0;
 let last=Date.now();
 // Question time runs only while the question is open and not yet answered. It is information, never a limit.
@@ -14,7 +19,7 @@ function clock(){const now=Date.now(),i=S.cur;if(!S.done&&i>=0&&!full(i))S.t[i]=
 function pace(i){const s=used(i),late=s>PER,t=`${mmss(s)} of ${mmss(PER)}`;
   return `<span class="${late?"late":full(i)?"intime":""}">${full(i)?`Answered ${late?"late":"on time"}: ${t}`:`${S.done?"Not answered":late?"Over time":"Question time"}: ${t}`}</span>`}
 const right=i=>{const n=item(i).n,p=picked(i);return p.length===n&&p.every(o=>o<n)};  // options 0..n-1 are correct
-function start(){S={order:shuffle(Q.map((_,i)=>i)),opts:[],ans:{},flag:{},hint:{},seen:{},t:{},cur:0,end:Date.now()+MIN*60000,done:false};
+function start(){S={order:shuffle(Q.map((_,i)=>i)),opts:[],ans:{},flag:{},hint:{},seen:{},t:{},un:pickUnscored(),cur:0,end:Date.now()+MIN*60000,done:false};
   last=Date.now();S.opts=S.order.map(q=>shuffle(Q[q].o.map((_,i)=>i)));save();show()}
 function reset(){if(confirm("Delete this attempt and start again?")){localStorage.removeItem(KEY);S=null;show()}}
 function submit(ask){clock();const open=Q.length-Q.filter((_,i)=>full(i)).length;
@@ -25,16 +30,18 @@ const mark=(k,i)=>{S[k][i]=true;save();show()};
 function choose(o){clock();const i=S.cur,n=item(i).n;let p=picked(i);
   if(n===1)p=[o];else if(p.includes(o))p=p.filter(x=>x!==o);else if(p.length<n)p=[...p,o];
   S.ans[i]=p;save();show()}
-function result(){let s=0;const by={};Q.forEach((_,i)=>{const d=item(i).d,r=right(i);by[d]=by[d]||[0,0];by[d][1]++;if(r){s++;by[d][0]++}});
-  const scaled=Math.round(100+900*s/Q.length);
-  return `<div class="card"><h2>${scaled>=720?"Pass":"Not yet"}: ${s} of ${Q.length} correct (${Math.round(100*s/Q.length)}%)</h2>
+function result(){const by={},n=Q.length-S.un.length;let s=0,extra=0;
+  Q.forEach((_,i)=>{const r=right(i);if(!scored(i)){extra+=r;return}const d=by[item(i).d]??=[0,0];d[1]++;d[0]+=r;s+=r});
+  const scaled=Math.round(100+900*s/n);
+  return `<div class="card"><h2>${scaled>=720?"Pass":"Not yet"}: ${s} of ${n} scored questions correct (${Math.round(100*s/n)}%)</h2>
   <p>Estimated scaled score: <b>${scaled}</b> of 1000, pass mark 720. The real scaling is not published, so aim for 80% or more here.</p>
+  ${S.un.length?`<p>As in the real exam, ${S.un.length} questions did not count. You had ${extra} of them right. They are marked "not scored" in the review.</p>`:""}
   <p>Help used: ${Object.keys(S.hint).length} hint(s), ${Object.keys(S.seen).length} answer(s) shown before submitting.</p>
   <p>Pace: ${Q.filter((_,i)=>full(i)&&used(i)<=PER).length} of ${Q.filter((_,i)=>full(i)).length} answered questions were on time (${mmss(PER)} each).</p>
   <table>${Object.entries(by).sort().map(([d,[a,b]])=>`<tr><td>${d}</td><td>${a} / ${b}</td><td>${Math.round(100*a/b)}%</td></tr>`).join("")}</table>
   <p>Click a number below to review a question with its explanation.</p></div>`}
 function question(){const i=S.cur,q=item(i),p=picked(i),t=q.n===1?"radio":"checkbox",open=S.done||S.seen[i];
-  return `<div class="card"><div class="meta"><span>Question ${i+1} of ${Q.length}${S.done?" · "+q.d:""}</span><span class="topic">${q.t}</span><span id="pace">${pace(i)}</span></div>${q.q}
+  return `<div class="card"><div class="meta"><span>Question ${i+1} of ${Q.length}${S.done?" · "+q.d+(scored(i)?"":" · not scored"):""}</span><span class="topic">${q.t}</span><span id="pace">${pace(i)}</span></div>${q.q}
   <p class="pick">Select ${q.n===1?"ONE answer":"TWO answers"}.</p>
   ${S.opts[i].map((o,k)=>`<label class="${open?(o<q.n?"ok":p.includes(o)?"bad":""):""}"><input type="${t}" name="a" ${p.includes(o)?"checked":""} ${open||(q.n>1&&p.length>=q.n&&!p.includes(o))?"disabled":""} onchange="choose(${o})"><span><b>${L[k]}.</b> ${q.o[o]}</span></label>`).join("")}
   ${S.hint[i]&&!open?`<div class="hint"><b>Hint:</b> ${q.h}</div>`:""}${open?`<div class="exp"><b>${right(i)?"Correct.":p.length?"Wrong.":"Not answered."}</b> ${q.e}</div>`:""}</div>
@@ -44,6 +51,7 @@ function question(){const i=S.cur,q=item(i),p=picked(i),t=q.n===1?"radio":"check
 function show(){
   if(!S){$("status").textContent="";$("timer").textContent="";$("main").innerHTML=`<div class="card"><h2>Before you start</h2><ul>
     <li>${Q.length} scenario questions, ${MIN} minutes, closed book.</li><li>Each question says if you must select one or two answers. Two-answer questions need both to count.</li>
+    <li>10 of the questions are not scored, as in the real exam. You see which ones only after you submit.</li>
     <li>Each question shows its own time, with a target of ${mmss(PER)}. It is only for your information and does not change your score.</li><li>There is no penalty for guessing. You can flag questions and come back to them.</li>
     <li>Each question has a hint. After you select an answer, you can show the correct one with a short explanation. Your answer is then final.</li><li>For real exam conditions, use neither: exam domains and all explanations appear after you submit. The topic above each question is also not shown in the real exam.</li><li>Your progress is saved in this browser. The clock keeps running if you close the page.</li></ul>
     <button onclick="start()">Start exam</button></div>`;return}
