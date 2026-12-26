@@ -6,6 +6,7 @@ header{position:sticky;top:0;background:#1d2330;color:#fff;padding:10px 16px;bor
 pre{background:#f0f2f6;padding:10px;border-radius:6px;overflow-x:auto;font-size:14px}code{background:#f0f2f6;padding:1px 4px;border-radius:4px;font-size:.92em}
 label{display:flex;gap:10px;padding:10px 12px;margin:8px 0;border:1px solid #cfd4dd;border-radius:6px;cursor:pointer}
 label:hover{background:#f0f3f8}label.ok{background:#e3f6e8;border-color:#2e9e4f}label.bad{background:#fde7e7;border-color:#d33}
+fieldset{border:0;padding:0;margin:14px 0;display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:8px}legend{font-weight:600;margin-bottom:8px}fieldset label{margin:0;align-items:center}
 .exp,.hint{padding:10px 12px;background:#eef3ff;border-radius:6px}.hint{background:#fff6df;margin-top:10px}
 button{background:#3b6fe0;color:#fff;border:0;padding:9px 16px;border-radius:6px;font-size:15px;cursor:pointer}
 button.alt{background:#5a6475}button:disabled{opacity:.4;cursor:default}.bar{display:flex;gap:8px;flex-wrap:wrap;margin:12px 0}
@@ -15,3 +16,4 @@ main:focus{outline:0}
 #grid button.ans{background:#dbe6ff}#grid button.flag{border:2px solid #e08a00}#grid button.cur{outline:3px solid #1d2330}
 #grid button.right{background:#bfe8ca}#grid button.wrong{background:#f8c4c4}
 td{padding:3px 14px 3px 0}
+footer{text-align:center;font-size:14px;color:#5a6475;padding:10px 0}footer a{color:#2b59c3}
