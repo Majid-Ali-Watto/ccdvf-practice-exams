@@ -57,7 +57,7 @@ The passing score is 720 of 1,000. Anthropic does not publish how correct answer
 3. Read [Exam skills in depth](#exam-skills-in-depth), weak domains with a high weight first. Applications (20%), Agents (17%) and Prompts (15%) are more than half of the exam. Open the linked topic wherever something is new.
 4. Cover the right column of the tables and say it aloud. The exam asks for "symptom, therefore fix", so practise in this direction.
 5. Build the [hands-on project](#hands-on-project). Many questions are easy for people who have seen the fault once.
-6. **Papers 5, 1 and 2**, with the clock, and then the two **Topic Drills**. For each mistake note the skill number (such as 5.3) and **why the wrong answer looked right**.
+6. **Papers 5, 1 and 2**, with the clock, and then the three **Topic Drills**. For each mistake note the skill number (such as 5.3) and **why the wrong answer looked right**.
 7. Read only these skills again. Do the [self-test](#self-test) without looking.
 8. **Papers 3 and 6** (hard), and **paper 8** (exam level) as the last check. You are ready with 85% or more on papers that you see for the first time, and no domain below 80%. A paper that you repeat tells you little, and the real exam will also ask about things that no paper contains.
 9. A few days before the exam: [Check again before the exam](#check-again-before-the-exam).
@@ -336,7 +336,7 @@ What happens if you send **no** `thinking` field? The Claude 5 models think by d
 Batches need a plan for `errored` and `expired` entries. Expired ones and server errors can be sent again as they are; invalid ones must be fixed first. Neither is billed.
 
 **Structured output, the finer points**
-- Required fields are generated first, in the order of the schema, and optional ones after them. If the reasons should come before the decision, make both required and put the reasons first.
+- Only required fields reliably keep the order of the schema. An optional one can appear in any position, and up to version 5.5 Claude can skip it if it stands before a required one. If the reasons should come before the decision, make both required and put the reasons first.
 - A dictionary with unknown keys is not possible, because `additionalProperties` must be `false`. Use a list of `{key, value}` objects.
 - `nullable` is not JSON Schema. Write `"type": ["string", "null"]`.
 - One fixed schema is compiled once and cached. A schema built from today's data is compiled on every change and breaks the prompt cache. Keep the schema stable and check the values in code.
@@ -791,6 +791,23 @@ print(judge_quality(both_bad=8, judge_only=4, human_only=12, both_good=76))
 
 **Two kinds of suites:** *capability* evals start low and show what to improve. *Regression* evals should stay near 100% and run on **every** change of prompt, model, tool or retrieval. Every confirmed bug becomes a case and stays there. A capability eval that is passed nearly every time has done its work: move it to the regression suite and write harder cases.
 
+**Is the eval itself right?** Surprising results are often errors in the eval. Before the first complete run, send the reference answers through the grader (nearly all must pass) and then empty answers (nearly all must fail).
+
+| Sign | Likely fault | Fix |
+|---|---|---|
+| Every model and prompt fails the same case | Wrong reference, unclear task or a grader that is too strict | Send the reference answer through the grader |
+| Good in the eval, much worse on new cases | The examples in the prompt come from the golden set | Take examples from separate data |
+| The score falls, although nothing was changed | The reference answers contain old prices, dates or stock | Fixed, stored tool data in the eval |
+| Right answers without a tool call | The model knows the facts from its training | Facts that exist only in the test documents |
+| Later trials are better than the first | Files, commits or caches of earlier trials | A fresh environment for each trial |
+| A version that crashes gets points | An empty result counts as "nothing found" | A status of its own for failed runs |
+| Two models give nearly the same result | A gateway or fallback has replaced the model | Compare `model` in the response with the one requested |
+| The second version is cheaper and faster | It reads the cache that the first one wrote | Compare the cache reads; start both warm or both cold |
+| Good eval, unhappy users | The eval builds its own, old request | Call the same function as the application |
+| 97% after repeats, 90% in production | Wrong answers were repeated until one passed | Repeat only technical errors |
+
+Values from two versions of a grader cannot be compared. Store the answers, so that you can grade the old ones again.
+
 **After the offline eval:** release to a small group, compare, extend. In monitoring, one bad day may be chance. Check a larger sample before you roll back, and decide the threshold beforehand.
 
 #### 4.2 Failure-mode diagnosis
@@ -1041,7 +1058,7 @@ Example for agents: 20 turns, 10,000 tokens at the start, and each turn adds 5,0
 |---|---|---|
 | Each tool result is huge | Filter, page and cut **in the tool** | Nothing, Claude can ask for more |
 | Many old tool results, no longer needed | Context editing: `clear_tool_uses_20250919` | The old results; Claude can call the tool again |
-| Old **thinking** fills the window | Context editing: `clear_thinking_20251015`. Set `keep` yourself, because the default depends on the model | The old reasoning |
+| Old **thinking** fills the window | Context editing: `clear_thinking_20251015`. Set `keep` yourself: without it, only the latest turn stays, although newer models keep all thinking if you do not use this strategy | The old reasoning |
 | The whole conversation is long but still matters | Compaction: `compact_20260112` | Details that are not in the summary |
 | Facts are needed in the next session | Memory tool or a notes file | Nothing, but someone must keep it up to date |
 | A side task needs lots of reading | Subagent | The path, only the result comes back |
@@ -1127,7 +1144,7 @@ Test the template too. A missing variable gives a prompt with a literal `{{custo
 | Guaranteed | Not guaranteed |
 |---|---|
 | Valid JSON, required fields, types | That the values are true |
-| Values from an `enum` (compare without regard to capitals) | Length and number ranges. `minimum` or `maxLength` in the raw schema give a 400. Small range: `"enum": [1, 2, 3, 4, 5]`; otherwise check in code |
+| Values from an `enum` (up to version 5.5, compare without regard to capitals) | Length and number ranges. In the raw schema, `minimum` gives a 400, and `maxLength` is accepted but not enforced. Small range: `"enum": [1, 2, 3, 4, 5]`; otherwise check in code |
 | No additional fields | Rules between fields: sum, dates in order |
 | | Anything at all after `max_tokens`, `refusal` or `schema_enforcement_failed` |
 
@@ -1159,13 +1176,13 @@ def problems(invoice: dict) -> list[str]:
 
 **Every object** needs `"additionalProperties": false`, also nested ones; without it you get a 400.
 
-**Limits of strict schemas:** 20 strict tools, 24 optional parameters and 16 parameters with several types per request. Only tools with `strict: true` count, all of them together. If you reach a limit, keep `strict` for the tools where a wrong argument does damage (those that write), and let the reading tools recover through good errors. Making fields required lowers the number of optional parameters, not the number of strict tools.
+**Limits of strict schemas:** up to version 5.5: 20 strict tools, 24 optional parameters and 16 parameters with several types per request. Later models (Opus and Sonnet 5.6): 256 strict tools, and no fixed number for the parameters, but a schema can still be too complex. Only tools with `strict: true` count, all of them together. If you reach a limit, keep `strict` for the tools where a wrong argument does damage (those that write), and let the reading tools recover through good errors. Making fields required lowers the number of optional parameters, not the number of strict tools.
 
-**400 "Schema is too complex for compilation"?** In this order: (1) `strict` only where it matters, (2) fields required in place of optional, (3) fewer nested levels, (4) several requests.
+**400 "Schema is too complex for compilation"?** In this order: (1) `strict` only where it matters, (2) fields required in place of optional (above all up to version 5.5), (3) fewer nested levels, (4) several requests.
 
 **The schema applies only to the final answer**, not to thinking, tool calls or tool results. Claude can still think freely first. The schema itself is stored for up to 24 hours, so never put personal data into names or `enum` values.
 
-**The SDK helps:** `messages.parse()` removes `minimum`, `maxLength` and the like from the schema, writes them into the description, and checks the answer against your original model. Only the raw schema gives a 400.
+**The SDK helps:** `messages.parse()` removes `minimum`, `maxLength` and the like from the schema, writes them into the description, and checks the answer against your original model. In the raw schema, `minimum` gives a 400 and `maxLength` has no effect.
 
 Do not ask for the model's hidden reasoning in a field ("print your full chain of thought"): this can be refused. Ask for a short **justification**, or use summarized thinking.
 
@@ -1570,7 +1587,7 @@ Often two answers would work. The question then has a word that decides:
 | SDK | 3 attempts in all; 10 minutes timeout; time = timeout × (retries + 1) |
 | Limits | Requests, input tokens and output tokens per minute, per **organization** and model. Cached reads mostly do not count |
 | Context editing and compaction | 100,000 and 150,000 tokens |
-| Strict tools per request | 20 tools, 24 optional and 16 multi-type parameters |
+| Strict tools per request | Up to version 5.5: 20 tools, 24 optional and 16 multi-type parameters. Later: 256 tools |
 | Tool search | From about 10 tools or 10,000 tokens worth a try; choice gets worse beyond 30 to 50 |
 | Agent tokens | About 4× a chat; several agents about 15× |
 | Hooks | Exit 2 blocks, 1 does not; the timeout is 600 seconds |

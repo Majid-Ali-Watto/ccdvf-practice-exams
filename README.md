@@ -16,8 +16,9 @@ Eight free, full-length practice exams for the **Claude Certified Developer – 
 | [Practice Exam 8](https://majid-ali-watto.github.io/ccdvf-practice-exams/ccdv-f-paper-8.html) | Exam level: more of these concepts, best as a last check |
 | [Topic Drill](https://majid-ali-watto.github.io/ccdvf-practice-exams/ccdv-f-drill.html) | 30 questions on topics that the exams cover only briefly: MCP resources and prompts, auto mode, jailbreaks, rules files, Claude Code surfaces |
 | [Topic Drill 2](https://majid-ali-watto.github.io/ccdvf-practice-exams/ccdv-f-drill-2.html) | 30 questions: SDKs and the REST API, async calls, SSE and WebSocket, Google Cloud (Vertex AI), agent frameworks, testable specs, CLAUDE.md hierarchy, plugin dependencies, sampling |
+| [Topic Drill 3](https://majid-ali-watto.github.io/ccdvf-practice-exams/ccdv-f-drill-3.html) | 30 questions: checking an eval before you trust it, context editing and compaction, citations, schemas, cache lifetime, cost per task |
 
-Suggested order: 4, 7, 5, 1, 2, both Topic Drills, 3, 6, 8. You are ready with 85% or more on papers that you see for the first time, and at least 80% in each domain.
+Suggested order: 4, 7, 5, 1, 2, the three Topic Drills, 3, 6, 8. You are ready with 85% or more on papers that you see for the first time, and at least 80% in each domain.
 
 ## Study guide
 
